@@ -41,6 +41,9 @@ private object NoteCardDefaults {
     val HEADER_BOTTOM_PADDING = 8.dp
     val HEADER_TOP_PADDING = 4.dp
     val HORIZONTAL_PADDING = 10.dp
+
+    // Far more than the dozen lines a card shows, links and tables included, so a long note is not parsed whole for them
+    const val MAX_CHARS = 5_000
 }
 
 @Composable
@@ -111,9 +114,11 @@ private fun NoteCardContent(
             }
         }
 
-        val annotatedString = remember(displayedNote.content, isRaw) {
-            if (!isRaw) parseMarkdownContent(displayedNote.content)
-            else AnnotatedString(displayedNote.content)
+        val annotatedString = remember(displayedNote.content, isRaw, contentMaxLines) {
+            val text = displayedNote.content
+                .let { if (contentMaxLines == Int.MAX_VALUE) it else it.take(NoteCardDefaults.MAX_CHARS) }
+            if (!isRaw) parseMarkdownContent(text)
+            else AnnotatedString(text)
         }
 
         BasicText(
