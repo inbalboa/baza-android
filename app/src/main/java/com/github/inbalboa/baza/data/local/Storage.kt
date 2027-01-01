@@ -1,0 +1,50 @@
+package com.github.inbalboa.baza.data.local
+
+import android.content.Context
+import android.net.Uri
+import java.io.File
+
+const val ATTACHMENTS_DIR = "attachments"
+const val ATTACHMENT_PREFIX = "@attachment/"
+const val TEMPLATES_DIR = "templates"
+
+/** The git working tree with the notes. */
+fun repoDir(context: Context) = File(context.filesDir, "repo")
+
+/** Notable keeps images, audio and video in `attachments/`, linked as `@attachment/<name>`. */
+fun attachmentsDir(context: Context) = File(repoDir(context), ATTACHMENTS_DIR)
+
+/** Note templates live in the repository too, so they sync like the notes. */
+fun templatesDir(context: Context) = File(repoDir(context), TEMPLATES_DIR)
+
+// Path separators and what other systems reject in a file name
+private const val RESERVED = """\\/:*?"<>|#\p{Cntrl}"""
+
+/** Notable's rule for naming a file after [title]: no path separators or characters other systems reject. */
+fun fileNameFor(title: String) = title.replace(Regex("[$RESERVED]"), " ").trim()
+    .take(80).trim('.', ' ').ifEmpty { "Untitled" }
+
+/** Saves [content] as the template `<name>.md`, replacing one with the same name. */
+fun saveTemplate(context: Context, name: String, content: String) =
+    File(templatesDir(context).apply { mkdirs() }, fileNameFor(name) + ".md").writeText(content)
+
+/** The file behind `@attachment/x.png`, `../attachments/x.png` or a bare `x.png`, if there is one. */
+fun resolveAttachment(context: Context, src: String): File? =
+    src.substringAfterLast('/').takeIf { it.isNotEmpty() }
+        ?.let { File(attachmentsDir(context), it) }?.takeIf { it.isFile }
+
+/** `<name>_<time>.<ext>`, with `_` for what would break the link in a note (a space, a parenthesis, `%`) and for what [fileNameFor] keeps out. */
+fun attachmentFileName(name: String, time: Long): String {
+    val safe = name.replace(Regex("""[\s()%$RESERVED]+"""), "_")
+    val extension = safe.substringAfterLast('.', "")
+    return safe.substringBeforeLast('.').trimEnd('_') + "_" + time + if (extension.isEmpty()) "" else ".$extension"
+}
+
+/** Copies [uri] into the attachments folder as [attachmentFileName]; returns the link to put in the note. */
+fun copyToAttachments(context: Context, uri: Uri, name: String): String? {
+    val fileName = attachmentFileName(name, System.currentTimeMillis())
+    val target = File(attachmentsDir(context).apply { mkdirs() }, fileName)
+    val input = context.contentResolver.openInputStream(uri) ?: return null
+    input.use { source -> target.outputStream().use { source.copyTo(it) } }
+    return ATTACHMENT_PREFIX + fileName
+}

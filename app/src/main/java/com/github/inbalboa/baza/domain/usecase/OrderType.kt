@@ -1,0 +1,6 @@
+package com.github.inbalboa.baza.domain.usecase
+
+sealed class OrderType {
+    data object Ascending : OrderType()
+    data object Descending : OrderType()
+}
