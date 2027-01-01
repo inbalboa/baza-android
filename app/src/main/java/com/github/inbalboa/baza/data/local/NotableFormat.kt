@@ -114,8 +114,10 @@ object NotableFormat {
             FAVORITED to "true".takeIf { note.favorited }
         )
         val out = mutableListOf<String>()
+        // A repeated key is written once: the parser would read the last, stale one
+        val managedKeys = managed.keys.toSet()
         for ([key, raw] in note.entries) {
-            if (key in managed) managed.remove(key)?.let { out += "$key: $it" } else out += raw
+            if (key in managedKeys) managed.remove(key)?.let { out += "$key: $it" } else out += raw
         }
         managed.forEach { (key, value) -> if (value != null) out += "$key: $value" }
         return if (out.isEmpty()) note.body

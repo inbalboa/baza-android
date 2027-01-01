@@ -64,6 +64,13 @@ class NotableFormatTest {
     }
 
     @Test
+    fun aRepeatedKeyIsWrittenOnceSoTheEditIsWhatIsRead() {
+        val note = NotableFormat.parse("---\ntitle: Old\npinned: true\ntitle: Older\n---\n\nbody")
+        assertEquals("---\ntitle: New\npinned: true\n---\n\nbody", NotableFormat.serialize(note.copy(title = "New")))
+        assertEquals("---\npinned: true\n---\n\nbody", NotableFormat.serialize(note.copy(title = null)))
+    }
+
+    @Test
     fun readsOtherTagStylesAndKeepsTheirKey() {
         val gitJournal = "---\ncategories:\n- one\n- '#two'\ndate: 2021-03-04T10:00:00+02:00\n---\nText"
         val note = NotableFormat.parse(gitJournal)
