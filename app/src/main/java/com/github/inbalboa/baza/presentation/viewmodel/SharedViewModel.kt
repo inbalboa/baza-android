@@ -268,18 +268,19 @@ class SharedViewModel @Inject constructor(
 
             is DatabaseEvent.ImportImages -> runDataAction {
                 val context = event.context
+                val failed = mutableListOf<String>()
                 val links = event.uriList.mapIndexedNotNull { index, uri ->
                     progress(index.toFloat() / event.uriList.size)
-                    try {
-                        copyToAttachments(context, uri, getFileName(context, uri) ?: "image")?.let { "![]($it)" }
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                        null
-                    }
+                    val fileName = getFileName(context, uri)
+                    runCatching { requireNotNull(copyToAttachments(context, uri, fileName ?: "image")) }
+                        .onFailure { failed += fileName ?: uri.toString() }
+                        .getOrNull()?.let { "![]($it)" }
                 }
-                withContext(Dispatchers.Main) {
+                // Nothing to add must not replace the selection with nothing
+                if (links.isNotEmpty()) withContext(Dispatchers.Main) {
                     event.into.edit { add(links.fastJoinToString(separator = "\n")) }
                 }
+                if (failed.isNotEmpty()) fail("Failed to import: ${failed.joinToString()}")
             }
 
             is DatabaseEvent.ImportFiles -> runDataAction {
