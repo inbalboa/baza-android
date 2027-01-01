@@ -32,6 +32,7 @@ import com.github.inbalboa.baza.presentation.util.Constants
 import com.github.inbalboa.baza.presentation.util.getFileName
 import com.github.inbalboa.baza.presentation.util.readText
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,12 +48,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import javax.inject.Inject
 
 @HiltViewModel
 class SharedViewModel @Inject constructor(
     private val noteRepository: NoteRepository,
-    private val appDataStoreRepository: AppDataStoreRepository
+    private val appDataStoreRepository: AppDataStoreRepository,
+    private val writeFailure: CoroutineExceptionHandler
 ) : ViewModel() {
 
     val authenticated = MutableStateFlow(false)
@@ -92,7 +95,7 @@ class SharedViewModel @Inject constructor(
     fun getGitConfig() = noteRepository.getGitConfig()
 
     fun saveGitConfigAndSync(config: GitConfig) {
-        viewModelScope.launch {
+        viewModelScope.launch(writeFailure) {
             noteRepository.saveGitConfig(config)
             noteRepository.sync()
         }
@@ -136,7 +139,7 @@ class SharedViewModel @Inject constructor(
     )
 
     fun <T> putPreferenceValue(key: String, value: T) {
-        viewModelScope.launch {
+        viewModelScope.launch(writeFailure) {
             when (value) {
                 is Int -> appDataStoreRepository.putInt(key, value)
                 is Float -> appDataStoreRepository.putFloat(key, value)
@@ -168,11 +171,11 @@ class SharedViewModel @Inject constructor(
             }
 
             is ListEvent.DeleteNotes -> {
-                viewModelScope.launch { noteRepository.deleteNotes(event.noteEntities.toList()) }
+                viewModelScope.launch(writeFailure) { noteRepository.deleteNotes(event.noteEntities.toList()) }
             }
 
             is ListEvent.ChangeViewMode -> {
-                viewModelScope.launch {
+                viewModelScope.launch(writeFailure) {
                     appDataStoreRepository.putBoolean(
                         Constants.Preferences.IS_LIST_VIEW, settingsStateFlow.value.isListView.not()
                     )
@@ -186,7 +189,7 @@ class SharedViewModel @Inject constructor(
             }
 
             is ListEvent.AddTags -> {
-                viewModelScope.launch { noteRepository.addTags(event.ids, event.tags) }
+                viewModelScope.launch(writeFailure) { noteRepository.addTags(event.ids, event.tags) }
             }
 
             ListEvent.ToggleOrderSection -> {
@@ -200,7 +203,7 @@ class SharedViewModel @Inject constructor(
     }
 
     /** Renames or removes a tag, together with its children, in every note. */
-    fun onTagEvent(event: TagEvent) = viewModelScope.launch {
+    fun onTagEvent(event: TagEvent) = viewModelScope.launch(writeFailure) {
         noteRepository.retag { it.retagged(event.tag, (event as? TagEvent.Rename)?.newName) }
     }
 
@@ -251,7 +254,11 @@ class SharedViewModel @Inject constructor(
         cancelDataAction()
         dataActionStateFlow.update { it.copy(loading = true) }
         dataActionJob = viewModelScope.launch(Dispatchers.IO) {
-            block()
+            try {
+                block()
+            } catch (e: IOException) {
+                fail(e.localizedMessage ?: e.toString())
+            }
             progress(1f)
         }
     }

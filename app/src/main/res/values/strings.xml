@@ -154,6 +154,7 @@
         <item quantity="other">Delete %d notes for good?</item>
     </plurals>
     <string name="sync_failed">Sync failed: %1$s</string>
+    <string name="write_failed">Could not save: %1$s</string>
     <string name="git_sync">Git sync</string>
     <string name="git_sync_description">Remote repository  •  Commit author</string>
     <string name="git_sync_hint">Notes are Markdown files with YAML front matter (Notable format) in a git repository. Every change is committed and synced with the remote. Use an HTTPS URL and a personal access token.</string>

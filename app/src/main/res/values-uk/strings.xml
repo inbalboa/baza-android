@@ -154,6 +154,7 @@
         <item quantity="other">Видалити %d нотатки назавжди?</item>
     </plurals>
     <string name="sync_failed">Помилка синхронізації: %1$s</string>
+    <string name="write_failed">Не вдалося зберегти: %1$s</string>
     <string name="git_sync">Синхронізація Git</string>
     <string name="git_sync_description">Віддалений репозиторій  •  Автор комітів</string>
     <string name="git_sync_hint">Нотатки зберігаються як файли Markdown із YAML front matter (формат Notable) у git-репозиторії. Кожна зміна потрапляє в коміт і синхронізується з віддаленим репозиторієм. Використовуйте HTTPS-адресу та персональний токен доступу.</string>
