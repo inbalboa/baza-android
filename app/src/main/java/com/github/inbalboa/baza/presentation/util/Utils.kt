@@ -82,7 +82,3 @@ fun rememberCustomTabsIntent(): CustomTabsIntent {
             .build()
     }
 }
-
-fun IntRange.overlaps(other: IntRange): Boolean {
-    return this.first <= other.last && other.first <= this.last
-}
