@@ -52,6 +52,8 @@ fun mergeText(base: String, ours: String, theirs: String): String {
         .toString(Charsets.UTF_8)
 }
 
+private const val TIMEOUT_SECONDS = 30
+
 /** The git working tree that holds the notes. Not thread-safe: callers serialize access and make one per process. */
 class GitSync(val dir: File) {
 
@@ -111,7 +113,7 @@ class GitSync(val dir: File) {
         try {
             // A second round covers a push rejected because the remote moved after our fetch.
             for (attempt in 1..2) {
-                git.fetch().setRemote("origin").setCredentialsProvider(credentials).call()
+                git.fetch().setRemote("origin").setTimeout(TIMEOUT_SECONDS).setCredentialsProvider(credentials).call()
                 val remote = repo.exactRef("refs/remotes/origin/$branch")
                 if (remote != null) {
                     if (repo.resolve(Constants.HEAD) == null) {
@@ -132,7 +134,7 @@ class GitSync(val dir: File) {
                 }
                 val head = repo.resolve(Constants.HEAD) ?: break // empty on both sides
                 if (head == remote?.objectId) break // nothing to push
-                val rejected = git.push().setRemote("origin").setCredentialsProvider(credentials)
+                val rejected = git.push().setRemote("origin").setTimeout(TIMEOUT_SECONDS).setCredentialsProvider(credentials)
                     .setRefSpecs(RefSpec("HEAD:refs/heads/$branch")).call()
                     .flatMap { it.remoteUpdates }
                     .firstOrNull { it.status != RemoteRefUpdate.Status.OK && it.status != RemoteRefUpdate.Status.UP_TO_DATE }
@@ -159,7 +161,7 @@ class GitSync(val dir: File) {
     }
 
     private fun remoteDefaultBranch(git: Git, credentials: UsernamePasswordCredentialsProvider): String? {
-        val refs = git.lsRemote().setRemote("origin").setCredentialsProvider(credentials).callAsMap()
+        val refs = git.lsRemote().setRemote("origin").setTimeout(TIMEOUT_SECONDS).setCredentialsProvider(credentials).callAsMap()
         val head = refs[Constants.HEAD] ?: return null
         val name = head.target.name.takeIf { it != Constants.HEAD }
             ?: refs.values.firstOrNull { it.name.startsWith(Constants.R_HEADS) && it.objectId == head.objectId }?.name
