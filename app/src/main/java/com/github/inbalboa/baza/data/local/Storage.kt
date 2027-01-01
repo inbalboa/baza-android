@@ -25,7 +25,7 @@ private const val RESERVED = """\\/:*?"<>|#\p{Cntrl}"""
 
 /** Notable's rule for naming a file after [title]: no path separators or characters other systems reject. */
 fun fileNameFor(title: String) = title.replace(Regex("[$RESERVED]"), " ").trim()
-    .take(80).trim('.', ' ').ifEmpty { "Untitled" }
+    .take(80).trimEnd(Char::isHighSurrogate).trim('.', ' ').ifEmpty { "Untitled" }
 
 fun templateFile(context: Context, name: String) = File(templatesDir(context), fileNameFor(name) + ".md")
 
