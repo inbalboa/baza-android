@@ -41,9 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -164,7 +162,7 @@ class SharedViewModel @Inject constructor(
     fun onListEvent(event: ListEvent) {
         when (event) {
 
-            is ListEvent.Sort -> getNotes(event.noteOrder, listFilter)
+            is ListEvent.Sort -> getNotes(event.noteOrder, listFilter, mainScreenDataStateFlow.value.query)
 
             is ListEvent.Filter -> if (event.filter != listFilter) {
                 getNotes(mainScreenDataStateFlow.value.noteOrder, event.filter)
@@ -182,11 +180,7 @@ class SharedViewModel @Inject constructor(
                 }
             }
 
-            is ListEvent.Search -> if (event.key.isEmpty()) {
-                getNotes(mainScreenDataStateFlow.value.noteOrder, listFilter)
-            } else {
-                searchNotes(event.key)
-            }
+            is ListEvent.Search -> getNotes(mainScreenDataStateFlow.value.noteOrder, listFilter, event.key)
 
             is ListEvent.AddTags -> {
                 viewModelScope.launch(writeFailure) { noteRepository.addTags(event.ids, event.tags) }
@@ -210,34 +204,23 @@ class SharedViewModel @Inject constructor(
     private fun getNotes(
         noteOrder: NoteOrder = NoteOrder.Date(OrderType.Descending),
         filter: NoteFilter = NoteFilter.All,
+        query: String = ""
     ) {
         listFilter = filter
         queryNotesJob?.cancel()
         queryNotesJob = viewModelScope.launch {
-            noteRepository.getNotes(noteOrder, filter)
+            noteRepository.getNotes(noteOrder, filter, query)
                 .distinctUntilChanged()
                 .collect { notes ->
                     mainScreenDataStateFlow.update {
                         it.copy(
                             notes = notes,
                             noteOrder = noteOrder,
-                            query = ""
+                            query = query
                         )
                     }
                 }
         }
-    }
-
-    private fun searchNotes(keyWord: String) {
-        queryNotesJob?.cancel()
-        queryNotesJob = noteRepository.getNotesByKeyWord(keyWord).flowOn(Dispatchers.Default).onEach { notes ->
-            mainScreenDataStateFlow.update {
-                it.copy(
-                    notes = notes,
-                    query = keyWord
-                )
-            }
-        }.launchIn(viewModelScope)
     }
 
     val dataActionStateFlow: StateFlow<DataActionState>

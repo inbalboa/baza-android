@@ -6,6 +6,9 @@ import com.github.inbalboa.baza.data.local.entity.NoteEntity
 import com.github.inbalboa.baza.data.local.entity.retagged
 import com.github.inbalboa.baza.data.repository.NoteRepositoryImpl
 import com.github.inbalboa.baza.domain.repository.AppDataStoreRepository
+import com.github.inbalboa.baza.domain.usecase.NoteOrder
+import com.github.inbalboa.baza.domain.usecase.OrderType
+import com.github.inbalboa.baza.domain.usecase.getNotes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -151,6 +154,19 @@ class NoteRepositoryTest {
         dir.write("notes/lookalike.md", "---\ntags: [ab]\n---\n")
         val found = repository(dir).getNotesByTag("a").first().map { it.id }
         assertEquals(setOf("notes/tag.md", "notes/child.md"), found.toSet())
+    }
+
+    @Test
+    fun searchResultsFollowTheChosenOrder() = runBlocking {
+        val dir = tmp.newFolder("repo")
+        dir.write("notes/b.md", "---\ntitle: B match\nmodified: '2021-01-03T00:00:00.000Z'\n---\n")
+        dir.write("notes/a.md", "---\ntitle: A match\nmodified: '2021-01-01T00:00:00.000Z'\n---\n")
+        dir.write("notes/c.md", "---\ntitle: C\nmodified: '2021-01-02T00:00:00.000Z'\n---\n")
+        val repository = repository(dir)
+        suspend fun titles(order: NoteOrder) = repository.getNotes(order, query = "match").first().map { it.title }
+
+        assertEquals(listOf("A match", "B match"), titles(NoteOrder.Title(OrderType.Ascending)))
+        assertEquals(listOf("B match", "A match"), titles(NoteOrder.Date(OrderType.Descending)))
     }
 
     @Test

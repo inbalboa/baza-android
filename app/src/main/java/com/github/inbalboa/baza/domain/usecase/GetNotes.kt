@@ -13,11 +13,16 @@ private val titleDescendingComparator = compareByDescending<NoteEntity> { it.tit
 fun NoteRepository.getNotes(
     noteOrder: NoteOrder = NoteOrder.Date(OrderType.Descending),
     filter: NoteFilter = NoteFilter.All,
-): Flow<List<NoteEntity>> = when (filter) {
-    NoteFilter.All -> getAllNotes()
-    NoteFilter.Favorites -> getFavoriteNotes()
-    is NoteFilter.Tag -> getNotesByTag(filter.name)
-}.map { sortNotes(it, noteOrder) }.flowOn(Dispatchers.Default)
+    query: String = "",
+): Flow<List<NoteEntity>> {
+    val notes = when {
+        query.isNotEmpty() -> getNotesByKeyWord(query)
+        filter is NoteFilter.Tag -> getNotesByTag(filter.name)
+        filter == NoteFilter.Favorites -> getFavoriteNotes()
+        else -> getAllNotes()
+    }
+    return notes.map { sortNotes(it, noteOrder) }.flowOn(Dispatchers.Default)
+}
 
 private fun sortNotes(notes: List<NoteEntity>, noteOrder: NoteOrder): List<NoteEntity> =
     when (noteOrder) {
