@@ -455,7 +455,7 @@ fun NoteScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
                     state = viewModel.titleState,
-                    readOnly = isReadView,
+                    readOnly = isReadView || !viewModel.isLoaded,
                     lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = titleStyle.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -485,7 +485,7 @@ fun NoteScreen(
             val editor: @Composable (Modifier) -> Unit = { modifier ->
                 MarkdownTextField(
                     modifier = modifier,
-                    readMode = isReadView,
+                    readMode = isReadView || !viewModel.isLoaded,
                     showLineNumbers = appSettings.showLineNumbers,
                     fontScale = appSettings.fontScale,
                     state = viewModel.contentState,

@@ -3,6 +3,9 @@ package com.github.inbalboa.baza.presentation.viewmodel
 import android.content.Context
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
@@ -84,6 +87,10 @@ class NoteViewModel @Inject constructor(
     // The note's text, the single source of truth for the editor, the preview and the outline
     val titleState = TextFieldState()
     val contentState = TextFieldState()
+
+    // The editor is read-only until then, or what was typed meanwhile would be replaced
+    var isLoaded by mutableStateOf(false)
+        private set
     private val contentSnapshotFlow = snapshotFlow { contentState.text }
 
     // The preview parses its text anew on every change, so it gets the text as of the last pause in typing
@@ -144,6 +151,7 @@ class NoteViewModel @Inject constructor(
             contentState.setTextAndPlaceCursorAtEnd(_oNote.content)
             titleState.undoState.clearHistory()
             contentState.undoState.clearHistory()
+            isLoaded = true
         }
     }
 
