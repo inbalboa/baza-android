@@ -1,8 +1,10 @@
 package com.github.inbalboa.baza.presentation.viewmodel
 
+import android.content.Context
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshotFlow
+import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,8 +21,11 @@ import com.github.inbalboa.baza.presentation.state.NoteState
 import com.github.inbalboa.baza.presentation.util.Constants
 import com.github.inbalboa.baza.presentation.util.PARSER
 import com.github.inbalboa.baza.presentation.util.SharedContent
+import com.github.inbalboa.baza.presentation.util.getFileName
 import com.github.inbalboa.baza.presentation.util.range
+import com.github.inbalboa.baza.presentation.util.readText
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,6 +45,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.commonmark.node.AbstractVisitor
 import org.commonmark.node.Heading
@@ -53,6 +59,7 @@ private const val KEY = "key"
 @HiltViewModel
 class NoteViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
+    @ApplicationContext private val context: Context,
     private val appDataStoreRepository: AppDataStoreRepository,
     private val noteRepository: NoteRepository,
     // Saves and deletes run here: leaving the screen clears this ViewModel, and viewModelScope with it
@@ -185,15 +192,17 @@ class NoteViewModel @Inject constructor(
     }
 
     /** What a new note starts as: text another app sent, a file it opened, or a blank note with its list's tag or favorite. */
-    private fun newNote(): NoteEntity {
+    private suspend fun newNote(): NoteEntity {
+        route.file?.toUri()?.let { uri ->
+            return withContext(Dispatchers.IO) {
+                noteFromFile(runCatching { context.readText(uri) }.getOrDefault(""), getFileName(context, uri))
+            }
+        }
         // Any app can send this route, so text that is not shared content is ignored rather than crashing
         val shared = runCatching { Json.decodeFromString<SharedContent>(route.sharedContent) }.getOrNull()
         val now = System.currentTimeMillis()
-        return when {
-            shared == null -> NoteEntity(tags = listOfNotNull(route.tag), favorited = route.favorited, timestamp = now)
-            shared.isFile -> noteFromFile(shared.content, shared.fileName)
-            else -> NoteEntity(title = shared.fileName, content = shared.content, timestamp = now)
-        }
+        return if (shared == null) NoteEntity(tags = listOfNotNull(route.tag), favorited = route.favorited, timestamp = now)
+        else NoteEntity(title = shared.fileName, content = shared.content, timestamp = now)
     }
 
     /** The note this screen added before the system killed the app, as SaveOrUpdate recorded it in DataStore. */

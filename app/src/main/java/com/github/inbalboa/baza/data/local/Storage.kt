@@ -1,8 +1,10 @@
 package com.github.inbalboa.baza.data.local
 
+import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import java.io.File
+import java.io.InputStream
 
 const val ATTACHMENTS_DIR = "attachments"
 const val ATTACHMENT_PREFIX = "@attachment/"
@@ -40,11 +42,17 @@ fun attachmentFileName(name: String, time: Long): String {
     return safe.substringBeforeLast('.').trimEnd('_') + "_" + time + if (extension.isEmpty()) "" else ".$extension"
 }
 
+/** Opens a document another app passed: only a `content://` one, as through `file://` any app could have this one read its own private files, the git token among them. */
+fun Context.openSharedDocument(uri: Uri): InputStream? {
+    require(uri.scheme == ContentResolver.SCHEME_CONTENT) { "Not a content URI: $uri" }
+    return contentResolver.openInputStream(uri)
+}
+
 /** Copies [uri] into the attachments folder as [attachmentFileName]; returns the link to put in the note. */
 fun copyToAttachments(context: Context, uri: Uri, name: String): String? {
+    val input = context.openSharedDocument(uri) ?: return null
     val fileName = attachmentFileName(name, System.currentTimeMillis())
     val target = File(attachmentsDir(context).apply { mkdirs() }, fileName)
-    val input = context.contentResolver.openInputStream(uri) ?: return null
     input.use { source -> target.outputStream().use { source.copyTo(it) } }
     return ATTACHMENT_PREFIX + fileName
 }

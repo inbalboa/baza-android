@@ -1,6 +1,5 @@
 package com.github.inbalboa.baza.presentation.util
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.icu.text.DateFormat
@@ -10,47 +9,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.documentfile.provider.DocumentFile
+import com.github.inbalboa.baza.data.local.openSharedDocument
 import kotlinx.serialization.Serializable
 
 fun Intent.isTextMimeType() = type?.startsWith(Constants.MIME_TYPE_TEXT) == true
 
-/** Text another app sent, or a whole file it opened with this one ([isFile]), which is read like an imported file. */
 @Stable
 @Serializable
-data class SharedContent(val fileName: String = "", val content: String = "", val isFile: Boolean = false)
+data class SharedContent(val fileName: String = "", val content: String = "")
 
-@SuppressLint("Range")
-fun Intent.parseSharedContent(context: Context): SharedContent {
-    return when (action) {
-        Intent.ACTION_SEND -> {
-            SharedContent(
-                fileName = getStringExtra(Intent.EXTRA_SUBJECT).orEmpty(),
-                content = getStringExtra(Intent.EXTRA_TEXT).orEmpty()
-            )
-        }
+fun Intent.parseSharedContent() = SharedContent(
+    fileName = getStringExtra(Intent.EXTRA_SUBJECT).orEmpty(),
+    content = getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+)
 
-        Intent.ACTION_VIEW, Intent.ACTION_EDIT -> {
-            var text = ""
-            var fileName = ""
-            val uri = data
-            if (uri != null && isTextMimeType()) {
-                try {
-                    fileName = getFileName(context, uri).orEmpty()
-                    text = context.readText(uri)
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-            }
-            SharedContent(fileName, text, isFile = true)
-        }
-
-        else -> SharedContent()
-    }
-}
-
-/** Reads a `content://` or `file://` document as text. */
 fun Context.readText(uri: Uri): String =
-    requireNotNull(contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
+    requireNotNull(openSharedDocument(uri)).bufferedReader().use { it.readText() }
 
 fun getFileName(context: Context, uri: Uri): String? {
     val docFile = DocumentFile.fromSingleUri(context, uri)
