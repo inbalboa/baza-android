@@ -106,11 +106,14 @@ object NotableFormat {
         // Write each value back under the key the file already uses (e.g. `date` instead of `created`)
         fun keyOf(aliases: List<String>) =
             aliases.firstOrNull { alias -> note.entries.any { it.first == alias } } ?: aliases.first()
+        val tagKey = keyOf(tagKeys)
+        // With no tags left the key stays as `[]` if dropping it would let another, such as `keywords`, be read instead
+        val noTags = "[]".takeIf { note.entries.any { it.first in tagKeys && it.first != tagKey } }
         val managed = linkedMapOf(
             TITLE to note.title?.replace('\n', ' ')?.trim()?.takeIf { it.isNotEmpty() }?.let { quote(it) },
             keyOf(createdKeys) to note.created?.let { "'${dateFormatter.format(Instant.ofEpochMilli(it))}'" },
             keyOf(modifiedKeys) to note.modified?.let { "'${dateFormatter.format(Instant.ofEpochMilli(it))}'" },
-            keyOf(tagKeys) to note.tags.takeIf { it.isNotEmpty() }?.joinToString(", ", "[", "]") { quote(it) },
+            tagKey to (note.tags.takeIf { it.isNotEmpty() }?.joinToString(", ", "[", "]") { quote(it) } ?: noTags),
             FAVORITED to "true".takeIf { note.favorited }
         )
         val out = mutableListOf<String>()

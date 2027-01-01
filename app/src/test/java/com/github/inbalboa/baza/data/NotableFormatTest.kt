@@ -71,6 +71,15 @@ class NotableFormatTest {
     }
 
     @Test
+    fun removingEveryTagDoesNotLetKeywordsStandIn() {
+        val note = NotableFormat.parse("---\ntags: [a]\nkeywords: [seo]\n---\n\nbody")
+        val out = NotableFormat.serialize(note.copy(tags = emptyList()))
+        assertEquals("---\ntags: []\nkeywords: [seo]\n---\n\nbody", out)
+        assertEquals(emptyList<String>(), NotableFormat.parse(out).tags)
+        assertEquals("---\ntitle: A\n---\n\nbody", NotableFormat.serialize(NotableFormat.parse("---\ntitle: A\ntags: [a]\n---\n\nbody").copy(tags = emptyList())))
+    }
+
+    @Test
     fun readsOtherTagStylesAndKeepsTheirKey() {
         val gitJournal = "---\ncategories:\n- one\n- '#two'\ndate: 2021-03-04T10:00:00+02:00\n---\nText"
         val note = NotableFormat.parse(gitJournal)
