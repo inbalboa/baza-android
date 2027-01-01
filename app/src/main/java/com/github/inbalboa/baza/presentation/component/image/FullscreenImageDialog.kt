@@ -3,8 +3,6 @@ package com.github.inbalboa.baza.presentation.component.image
 import android.app.DownloadManager
 import android.content.Context
 import android.content.pm.ActivityInfo
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.os.Environment
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
@@ -26,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,10 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -52,7 +49,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.net.toUri
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.github.inbalboa.baza.presentation.component.note.decodeImage
+import com.github.inbalboa.baza.presentation.component.note.isWebLink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -126,14 +124,19 @@ fun ZoomableImage(
             })
 }
 
+/** The image a note links to, as [decodeImage] reads it: an `@attachment/` link or a web address. */
 @Composable
 fun FullscreenImageDialog(
-    imageUrl: String, onDismiss: () -> Unit
+    link: String, onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val viewModel = viewModel<ImageViewModel>()
-    val imageState by viewModel.imageState.collectAsState()
     val activity = LocalActivity.current
+    // Twice the screen's long side, so it stays sharp when zoomed in
+    val maxWidth = context.resources.displayMetrics.run { 2 * maxOf(widthPixels, heightPixels) }
+    val image by produceState<ImageBitmap?>(null, link) {
+        val decoded = withContext(Dispatchers.IO) { decodeImage(context.applicationContext, link, maxWidth) }
+        if (decoded == null) onDismiss() else value = decoded
+    }
 
     Dialog(
         onDismissRequest = onDismiss, properties = DialogProperties(
@@ -149,65 +152,51 @@ fun FullscreenImageDialog(
                 attributes = attributes.apply { blurBehindRadius = 16 }
             }
         }
-        DisposableEffect(imageUrl) {
-            viewModel.loadImage(context.applicationContext, imageUrl)
+        DisposableEffect(link) {
             onDispose {
-                viewModel.clearCache(context.applicationContext)
                 activity?.window?.colorMode = ActivityInfo.COLOR_MODE_DEFAULT
                 dialogWindow?.colorMode = ActivityInfo.COLOR_MODE_DEFAULT
             }
         }
         Box(modifier = Modifier.fillMaxSize()) {
-            when (val state = imageState) {
-                is ImageState.Loading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
+            val bitmap = image
+            if (bitmap == null) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            } else {
+                val isHdr = bitmap.asAndroidBitmap().hasGainmap()
+                if (isHdr) SideEffect {
+                    activity?.window?.colorMode = ActivityInfo.COLOR_MODE_HDR
+                    dialogWindow?.colorMode = ActivityInfo.COLOR_MODE_HDR
+                }
+
+                ZoomableImage(painter = remember(bitmap) { BitmapPainter(bitmap) }, contentDescription = null)
+                if (isHdr) {
+                    Icon(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .align(Alignment.TopCenter)
+                            .padding(top = 8.dp),
+                        imageVector = Icons.Outlined.HdrOn,
+                        tint = Color.White,
+                        contentDescription = "HDR"
                     )
                 }
-
-                is ImageState.Success -> {
-                    val bitmap = rememberBitmap(context.applicationContext, state.imagePath, state.isPath)
-                    val isHdr = bitmap?.hasGainmap() == true
-                    if (isHdr) SideEffect {
-                        activity?.window?.colorMode = ActivityInfo.COLOR_MODE_HDR
-                        dialogWindow?.colorMode = ActivityInfo.COLOR_MODE_HDR
-                    }
-
-                    val painter = remember(bitmap) {
-                        bitmap?.asImageBitmap()?.let { BitmapPainter(it) }
-                            ?: ColorPainter(Color.Transparent)
-                    }
-                    ZoomableImage(painter = painter, contentDescription = null)
-                    if (isHdr) {
+                if (link.isWebLink()) {
+                    FilledTonalIconButton(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(end = 16.dp),
+                        onClick = {
+                            downloadImage(context.applicationContext, link)
+                        }) {
                         Icon(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .align(Alignment.TopCenter)
-                                .padding(top = 8.dp),
-                            imageVector = Icons.Outlined.HdrOn,
-                            tint = Color.White,
-                            contentDescription = "HDR"
+                            imageVector = Icons.Default.Download,
+                            contentDescription = "Download Image"
                         )
                     }
-                    if (!state.isLocalFile) {
-                        FilledTonalIconButton(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(end = 16.dp),
-                            onClick = {
-                                downloadImage(context.applicationContext, imageUrl)
-                            }) {
-                            Icon(
-                                imageVector = Icons.Default.Download,
-                                contentDescription = "Download Image"
-                            )
-                        }
-                    }
                 }
-
-                is ImageState.Error -> onDismiss()
-
-                is ImageState.Empty -> {}
             }
             FilledTonalIconButton(
                 onClick = onDismiss,
@@ -238,13 +227,3 @@ private fun downloadImage(context: Context, url: String) {
         e.printStackTrace()
     }
 }
-
-@Composable
-fun rememberBitmap(context: Context, imageUrl: String, isPath: Boolean): Bitmap? =
-    // Decoded off the main thread: a full-size photo takes hundreds of milliseconds
-    produceState<Bitmap?>(null, imageUrl) {
-        value = withContext(Dispatchers.IO) {
-            if (isPath) BitmapFactory.decodeFile(imageUrl)
-            else context.contentResolver.openInputStream(imageUrl.toUri())?.use { BitmapFactory.decodeStream(it) }
-        }
-    }.value

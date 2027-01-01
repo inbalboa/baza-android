@@ -2,7 +2,6 @@ package com.github.inbalboa.baza.presentation.component.note
 
 import android.content.Context
 import android.graphics.ImageDecoder
-import android.net.Uri
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
@@ -65,6 +64,8 @@ import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.ast.getTextInNode
 import java.net.URL
 import java.nio.ByteBuffer
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 // Mermaid in HTML, as notes written for the earlier WebView preview have it: an element of the mermaid class
 private val MERMAID_HTML = Regex("""<(pre|div)\b[^>]*\bclass="mermaid"[^>]*>(.*)</\1>""", RegexOption.DOT_MATCHES_ALL)
@@ -111,7 +112,7 @@ fun ReadView(
 
     var openedImage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val images = remember(context, scope) { NoteImages(context, scope) { openedImage = fullscreenUrl(context, it) } }
+    val images = remember(context, scope) { NoteImages(context, scope) { openedImage = it } }
 
     val components = remember(isAppInDarkMode) {
         val highlights = Highlights.Builder().theme(SyntaxThemes.default(darkMode = isAppInDarkMode))
@@ -165,7 +166,7 @@ fun ReadView(
         }
     }
 
-    openedImage?.let { FullscreenImageDialog(imageUrl = it, onDismiss = { openedImage = null }) }
+    openedImage?.let { FullscreenImageDialog(link = it, onDismiss = { openedImage = null }) }
 }
 
 @Composable
@@ -191,7 +192,9 @@ private class NoteImages(
     override fun transform(link: String): ImageData? {
         // A finished load shows at once, without a blank frame
         val image by produceState(loads[link]?.takeIf { it.isCompleted }?.getCompleted(), link) {
-            value = loads.getOrPut(link) { scope.async(Dispatchers.IO) { decode(context, link) } }.await()
+            value = loads.getOrPut(link) {
+                scope.async(Dispatchers.IO) { decodeImage(context, link, context.resources.displayMetrics.widthPixels) }
+            }.await()
         }
         return image?.let {
             ImageData(
@@ -208,8 +211,15 @@ private class NoteImages(
     }
 }
 
-// No wider than the screen: a photo at full size would take tens of megabytes
-private fun decode(context: Context, link: String): ImageBitmap? = runCatching {
+// Android crashes drawing a bitmap over 100 MB; this many pixels stay under it even at 8 bytes a pixel (16-bit HDR)
+private const val MAX_PIXELS = 8 shl 20
+
+/** How much to shrink a [width] × [height] image to at most [maxWidth] pixels wide and [MAX_PIXELS] in all; 1 if it fits. */
+internal fun downscale(width: Int, height: Int, maxWidth: Int) =
+    minOf(1.0, maxWidth.toDouble() / width, sqrt(MAX_PIXELS.toDouble() / width / height))
+
+/** The attachment or web image [link] names, shrunk as [downscale] says: a photo at full size would take tens of megabytes. */
+internal fun decodeImage(context: Context, link: String, maxWidth: Int): ImageBitmap? = runCatching {
     val source = if (link.isWebLink()) {
         URL(link).openConnection().run {
             connectTimeout = 10_000
@@ -219,17 +229,15 @@ private fun decode(context: Context, link: String): ImageBitmap? = runCatching {
     } else {
         ImageDecoder.createSource(resolveAttachment(context, link) ?: return null)
     }
-    val maxWidth = context.resources.displayMetrics.widthPixels
     ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-        info.size.run { if (width > maxWidth) decoder.setTargetSize(maxWidth, (height.toLong() * maxWidth / width).toInt().coerceAtLeast(1)) }
+        val width = info.size.width
+        val height = info.size.height
+        val scale = downscale(width, height, maxWidth)
+        if (scale < 1) decoder.setTargetSize((width * scale).roundToInt().coerceAtLeast(1), (height * scale).roundToInt().coerceAtLeast(1))
     }.asImageBitmap()
 }.getOrNull()
 
-/** What [FullscreenImageDialog] opens for [link]: the web address, or the attachment file it names. */
-private fun fullscreenUrl(context: Context, link: String): String? =
-    if (link.isWebLink()) link else resolveAttachment(context, link)?.let { Uri.fromFile(it).toString() }
-
-private fun String.isWebLink() = startsWith("https://") || startsWith("http://")
+internal fun String.isWebLink() = startsWith("https://") || startsWith("http://")
 
 // Int.MAX_VALUE until measured
 private val ScrollState.measuredMax get() = maxValue.takeIf { it != Int.MAX_VALUE }
