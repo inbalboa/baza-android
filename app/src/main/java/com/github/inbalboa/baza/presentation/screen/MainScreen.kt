@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -182,6 +183,7 @@ fun MainScreen(
     }
 
     var isAddTagsDialogVisible by remember { mutableStateOf(false) }
+    var isDeleteDialogVisible by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -347,8 +349,7 @@ fun MainScreen(
                                 contentDescription = stringResource(id = R.string.delete),
                                 shortCutDescription = stringResource(id = R.string.delete)
                             ) {
-                                viewModel.onListEvent(ListEvent.DeleteNotes(selectedNotes()))
-                                initializeNoteSelection()
+                                if (selectedNotes().isNotEmpty()) isDeleteDialogVisible = true
                             }
                         }
                     }
@@ -529,6 +530,17 @@ fun MainScreen(
             onDismissRequest = { isAddTagsDialogVisible = false }
         ) {
             viewModel.onListEvent(ListEvent.AddTags(selectedIds, it))
+            initializeNoteSelection()
+        }
+    }
+
+    if (isDeleteDialogVisible) {
+        val notes = selectedNotes()
+        WarningDialog(
+            message = pluralStringResource(R.plurals.delete_notes_warning, notes.size, notes.size),
+            onDismissRequest = { isDeleteDialogVisible = false }
+        ) {
+            viewModel.onListEvent(ListEvent.DeleteNotes(notes))
             initializeNoteSelection()
         }
     }

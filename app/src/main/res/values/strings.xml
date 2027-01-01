@@ -149,6 +149,10 @@
     <string name="add_tags">Add tags</string>
     <string name="delete_tag_warning">Remove the tag “%1$s” from all notes? The notes themselves stay.</string>
     <string name="delete_note_warning">Delete this note for good?</string>
+    <plurals name="delete_notes_warning">
+        <item quantity="one">Delete %d note for good?</item>
+        <item quantity="other">Delete %d notes for good?</item>
+    </plurals>
     <string name="sync_failed">Sync failed: %1$s</string>
     <string name="git_sync">Git sync</string>
     <string name="git_sync_description">Remote repository  •  Commit author</string>

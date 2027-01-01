@@ -147,6 +147,12 @@
     <string name="add_tags">Додати теги</string>
     <string name="delete_tag_warning">Вилучити тег «%1$s» з усіх нотаток? Самі нотатки залишаться.</string>
     <string name="delete_note_warning">Видалити цю нотатку назавжди?</string>
+    <plurals name="delete_notes_warning">
+        <item quantity="one">Видалити %d нотатку назавжди?</item>
+        <item quantity="few">Видалити %d нотатки назавжди?</item>
+        <item quantity="many">Видалити %d нотаток назавжди?</item>
+        <item quantity="other">Видалити %d нотатки назавжди?</item>
+    </plurals>
     <string name="sync_failed">Помилка синхронізації: %1$s</string>
     <string name="git_sync">Синхронізація Git</string>
     <string name="git_sync_description">Віддалений репозиторій  •  Автор комітів</string>
