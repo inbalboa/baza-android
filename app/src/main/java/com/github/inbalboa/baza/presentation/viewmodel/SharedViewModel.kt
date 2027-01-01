@@ -271,16 +271,17 @@ class SharedViewModel @Inject constructor(
     fun onDatabaseEvent(event: DatabaseEvent) {
         when (event) {
 
-            is DatabaseEvent.ImportVideo -> runDataAction {
+            is DatabaseEvent.ImportMedia -> runDataAction {
                 val context = event.context
+                val element = event.element
                 progress(0.5f)
-                runCatching { copyToAttachments(context, event.uri, getFileName(context, event.uri) ?: "video") }
+                runCatching { copyToAttachments(context, event.uri, getFileName(context, event.uri) ?: element) }
                     .onSuccess { link ->
                         if (link != null) withContext(Dispatchers.Main) {
-                            event.into.edit { add("<video src=\"$link\" controls></video>") }
+                            event.into.edit { add("<$element src=\"$link\" controls></$element>") }
                         }
                     }
-                    .onFailure { e -> fail("Failed to import video: ${e.localizedMessage}") }
+                    .onFailure { e -> fail("Failed to import $element: ${e.localizedMessage}") }
             }
 
             is DatabaseEvent.ImportImages -> runDataAction {

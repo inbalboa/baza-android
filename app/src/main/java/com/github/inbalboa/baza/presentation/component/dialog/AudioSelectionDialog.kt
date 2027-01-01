@@ -1,7 +1,6 @@
 package com.github.inbalboa.baza.presentation.component.dialog
 
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
@@ -14,34 +13,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.documentfile.provider.DocumentFile
 import com.github.inbalboa.baza.R
 import com.github.inbalboa.baza.presentation.component.TextOptionButton
-import com.github.inbalboa.baza.data.local.copyToAttachments
 
 @Composable
 fun AudioSelectionDialog(
     onDismiss: () -> Unit,
-    onAudioSelected: (String) -> Unit
+    onAudioSelected: (Uri) -> Unit
 ) {
-    val context = LocalContext.current
-
     val audioPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        uri?.let {
-            saveAudioToAttachments(context, it, onAudioSelected)
-        }
+        uri?.let(onAudioSelected)
     }
 
     val recordAudioLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        result.data?.data?.let { uri ->
-            saveAudioToAttachments(context, uri, onAudioSelected)
-        }
+        result.data?.data?.let(onAudioSelected)
     }
 
     AlertDialog(
@@ -74,37 +64,4 @@ fun AudioSelectionDialog(
         },
         confirmButton = {}
     )
-}
-
-private fun saveAudioToAttachments(
-    context: Context,
-    sourceUri: Uri,
-    onAudioSelected: (String) -> Unit
-) {
-    try {
-        copyToAttachments(context, sourceUri, "audio.${getFileExtension(context, sourceUri)}")?.let(onAudioSelected)
-    } catch (e: Exception) {
-        e.printStackTrace()
-    }
-}
-
-private fun getFileExtension(context: Context, uri: Uri): String {
-    val sourceFile = DocumentFile.fromSingleUri(context, uri)
-
-    sourceFile?.name?.let { name ->
-        val lastDot = name.lastIndexOf('.')
-        if (lastDot > 0) {
-            return name.substring(lastDot + 1)
-        }
-    }
-
-    val mimeType = sourceFile?.type ?: context.contentResolver.getType(uri)
-    return when (mimeType) {
-        "audio/mpeg" -> "mp3"
-        "audio/wav", "audio/x-wav" -> "wav"
-        "audio/ogg" -> "ogg"
-        "audio/aac" -> "aac"
-        "audio/x-m4a" -> "m4a"
-        else -> "mp3"
-    }
 }

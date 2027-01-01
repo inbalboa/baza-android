@@ -241,8 +241,8 @@ fun NoteScreen(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) sharedViewModel.onDatabaseEvent(
-            DatabaseEvent.ImportVideo(
-                context.applicationContext, uri, viewModel.contentState
+            DatabaseEvent.ImportMedia(
+                context.applicationContext, uri, "video", viewModel.contentState
             )
         )
     }
@@ -583,8 +583,10 @@ fun NoteScreen(
     if (showAudioDialog) {
         AudioSelectionDialog(
             onDismiss = { showAudioDialog = false },
-            onAudioSelected = { link ->
-                viewModel.contentState.edit { add("<audio src=\"$link\" controls></audio>") }
+            onAudioSelected = { uri ->
+                sharedViewModel.onDatabaseEvent(
+                    DatabaseEvent.ImportMedia(context.applicationContext, uri, "audio", viewModel.contentState)
+                )
                 showAudioDialog = false
             })
     }

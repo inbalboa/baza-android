@@ -28,9 +28,10 @@ sealed interface DatabaseEvent {
         val into: TextFieldState
     ) : DatabaseEvent
 
-    data class ImportVideo(
+    data class ImportMedia(
         val context: Context,
         val uri: Uri,
+        val element: String,
         val into: TextFieldState
     ) : DatabaseEvent
 }
