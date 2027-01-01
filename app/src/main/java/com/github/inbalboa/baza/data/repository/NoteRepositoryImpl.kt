@@ -160,16 +160,28 @@ class NoteRepositoryImpl(
     }
 
     override suspend fun sync() = withContext(io) {
-        _syncStatus.update { it.copy(running = true) }
-        val result = lock.withLock {
-            runCatching { refresh(git.sync(getGitConfig())) }.onFailure { if (it is SyncException) refresh(it.changed) }
+        countSync(1)
+        try {
+            val result = lock.withLock {
+                runCatching { refresh(git.sync(getGitConfig())) }.onFailure { if (it is SyncException) refresh(it.changed) }
+            }
+            _syncStatus.update {
+                it.copy(
+                    error = result.exceptionOrNull()?.gitMessage(),
+                    lastSync = if (result.isSuccess) System.currentTimeMillis() else it.lastSync
+                )
+            }
+        } finally {
+            countSync(-1)
         }
-        _syncStatus.update {
-            SyncStatus(
-                error = result.exceptionOrNull()?.gitMessage(),
-                lastSync = if (result.isSuccess) System.currentTimeMillis() else it.lastSync
-            )
-        }
+    }
+
+    // Counted, so one that waited behind another still shows as running when that one ends
+    private var syncs = 0
+
+    private fun countSync(change: Int) = synchronized(_syncStatus) {
+        syncs += change
+        _syncStatus.update { it.copy(running = syncs > 0) }
     }
 
     override fun requestSync() {
