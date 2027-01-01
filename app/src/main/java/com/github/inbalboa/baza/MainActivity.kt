@@ -11,10 +11,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.github.inbalboa.baza.presentation.screen.BaseScreen
 import com.github.inbalboa.baza.presentation.util.BiometricPromptManager
+import com.github.inbalboa.baza.presentation.util.rememberCustomTabsUriHandler
 import com.github.inbalboa.baza.presentation.viewmodel.SharedViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -47,7 +50,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         sharedViewModel.intent.value = intent
         setContent {
-            BaseScreen()
+            CompositionLocalProvider(LocalUriHandler provides rememberCustomTabsUriHandler()) { BaseScreen() }
         }
     }
 

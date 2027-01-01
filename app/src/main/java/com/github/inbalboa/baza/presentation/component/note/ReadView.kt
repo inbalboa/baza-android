@@ -14,7 +14,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,18 +27,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import com.github.inbalboa.baza.data.local.resolveAttachment
 import com.github.inbalboa.baza.presentation.component.image.FullscreenImageDialog
 import com.github.inbalboa.baza.presentation.theme.scaled
 import com.github.inbalboa.baza.presentation.util.LINK_STYLE
-import com.github.inbalboa.baza.presentation.util.rememberCustomTabsIntent
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownCodeFence
 import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCode
@@ -101,15 +96,6 @@ fun ReadView(
         }.filterNotNull().collect { previewScrollState.dispatchRawDelta((it - previewScrollState.value).toFloat()) }
     }
 
-    val customTabsIntent = rememberCustomTabsIntent()
-    val uriHandler = remember(context, customTabsIntent) {
-        object : UriHandler {
-            override fun openUri(uri: String) {
-                if (uri.isWebLink()) customTabsIntent.launchUrl(context, uri.toUri())
-            }
-        }
-    }
-
     var openedImage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val images = remember(context, scope) { NoteImages(context, scope) { openedImage = it } }
@@ -153,17 +139,15 @@ fun ReadView(
         alertTitle = body.copy(fontWeight = FontWeight.Bold)
     )
 
-    CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-        SelectionContainer(modifier) {
-            // shortcut: its Column composes every block and loads every image at once; use LazyMarkdownSuccess if long notes lag
-            Markdown(
-                markdownState = markdownState,
-                typography = typography,
-                modifier = Modifier.fillMaxSize().verticalScroll(previewScrollState).padding(horizontal = 16.dp),
-                imageTransformer = images,
-                components = components
-            )
-        }
+    SelectionContainer(modifier) {
+        // shortcut: its Column composes every block and loads every image at once; use LazyMarkdownSuccess if long notes lag
+        Markdown(
+            markdownState = markdownState,
+            typography = typography,
+            modifier = Modifier.fillMaxSize().verticalScroll(previewScrollState).padding(horizontal = 16.dp),
+            imageTransformer = images,
+            components = components
+        )
     }
 
     openedImage?.let { FullscreenImageDialog(link = it, onDismiss = { openedImage = null }) }

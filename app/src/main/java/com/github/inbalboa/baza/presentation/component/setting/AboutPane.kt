@@ -40,20 +40,19 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import com.github.inbalboa.baza.R
 import com.github.inbalboa.baza.presentation.component.CurlyCircleShape
-import com.github.inbalboa.baza.presentation.util.rememberCustomTabsIntent
 
 @Composable
 fun AboutPane() {
 
     val context = LocalContext.current
-    val customTabsIntent = rememberCustomTabsIntent()
+    val uriHandler = LocalUriHandler.current
 
     Column(
         Modifier
@@ -132,7 +131,7 @@ fun AboutPane() {
             modifier = Modifier
                 .padding(bottom = 8.dp)
                 .clip(CircleShape)
-                .clickable { customTabsIntent.launchUrl(context, url.toUri()) },
+                .clickable { uriHandler.openUri(url) },
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
             leadingContent = { Icon(imageVector = icon, contentDescription = description) },
             content = { Text(text = text) })

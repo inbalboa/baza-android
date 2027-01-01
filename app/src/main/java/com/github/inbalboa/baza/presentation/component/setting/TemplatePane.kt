@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -34,7 +33,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.inbalboa.baza.R
 import com.github.inbalboa.baza.presentation.component.note.CustomTextField
@@ -42,7 +40,6 @@ import com.github.inbalboa.baza.presentation.util.Constants
 import com.github.inbalboa.baza.data.local.TEMPLATES_DIR
 import com.github.inbalboa.baza.presentation.util.TemplateProcessor.Companion.DEFAULT_DATE_FORMAT
 import com.github.inbalboa.baza.presentation.util.TemplateProcessor.Companion.DEFAULT_TIME_FORMAT
-import com.github.inbalboa.baza.presentation.util.rememberCustomTabsIntent
 import com.github.inbalboa.baza.presentation.viewmodel.SharedViewModel
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -122,8 +119,6 @@ private fun FormatSetting(
 ) {
     // drop(1): the first value is already saved
     LaunchedEffect(state) { snapshotFlow { state.text.toString() }.drop(1).collect { onValueChange(it) } }
-    val customTabsIntent = rememberCustomTabsIntent()
-    val context = LocalContext.current
 
     ListItem(
         content = { Text(text = title) },
@@ -140,10 +135,7 @@ private fun FormatSetting(
                                 color = linkColor, textDecoration = TextDecoration.Underline
                             )
                         )
-                    ) {
-                        val url = (it as LinkAnnotation.Url).url
-                        customTabsIntent.launchUrl(context, url.toUri())
-                    }) {
+                    )) {
                     append(stringResource(R.string.format_reference))
                 }
                 append(stringResource(R.string.your_current_syntax_looks_like_this, preview))
