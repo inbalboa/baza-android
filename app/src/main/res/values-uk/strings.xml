@@ -146,6 +146,7 @@
     <string name="new_tag">Новий тег</string>
     <string name="add_tags">Додати теги</string>
     <string name="delete_tag_warning">Вилучити тег «%1$s» з усіх нотаток? Самі нотатки залишаться.</string>
+    <string name="replace_template_warning">Шаблон «%1$s» уже є. Замінити його?</string>
     <string name="delete_note_warning">Видалити цю нотатку назавжди?</string>
     <plurals name="delete_notes_warning">
         <item quantity="one">Видалити %d нотатку назавжди?</item>

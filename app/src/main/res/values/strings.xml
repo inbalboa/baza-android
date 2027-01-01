@@ -148,6 +148,7 @@
     <string name="new_tag">New tag</string>
     <string name="add_tags">Add tags</string>
     <string name="delete_tag_warning">Remove the tag “%1$s” from all notes? The notes themselves stay.</string>
+    <string name="replace_template_warning">The template “%1$s” already exists. Replace it?</string>
     <string name="delete_note_warning">Delete this note for good?</string>
     <plurals name="delete_notes_warning">
         <item quantity="one">Delete %d note for good?</item>

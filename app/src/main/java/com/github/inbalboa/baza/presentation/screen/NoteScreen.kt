@@ -96,7 +96,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.inbalboa.baza.MainActivity
 import com.github.inbalboa.baza.R
+import com.github.inbalboa.baza.data.local.fileNameFor
 import com.github.inbalboa.baza.data.local.saveTemplate
+import com.github.inbalboa.baza.data.local.templateFile
 import com.github.inbalboa.baza.presentation.component.OverflowMenu
 import com.github.inbalboa.baza.presentation.component.dialog.AudioSelectionDialog
 import com.github.inbalboa.baza.presentation.component.dialog.LinkDialog
@@ -196,6 +198,7 @@ fun NoteScreen(
     var showTaskDialog by rememberSaveable { mutableStateOf(false) }
     var showAudioDialog by rememberSaveable { mutableStateOf(false) }
     var showTemplateBottomSheet by remember { mutableStateOf(false) }
+    var showReplaceTemplateDialog by remember { mutableStateOf(false) }
 
     val tagsLabel = noteState.tags.joinToString("  ") { "#$it" }.ifEmpty { stringResource(R.string.no_tags) }
     val dateTimeFormatter = rememberDateTimeFormatter()
@@ -603,6 +606,13 @@ fun NoteScreen(
             }
         }
     }
+    fun saveAsTemplate() {
+        runCatching {
+            saveTemplate(context, viewModel.titleState.text.toString(), viewModel.contentState.text.toString())
+        }
+        sharedViewModel.requestSync() // templates sync with the notes
+        hideTemplateSheet()
+    }
     if (showTemplateBottomSheet) {
         ModalBottomSheet(
             modifier = Modifier.statusBarsPadding(),
@@ -624,11 +634,8 @@ fun NoteScreen(
         ) {
             TemplateFilesList(
                 saveCurrentNoteAsTemplate = {
-                    runCatching {
-                        saveTemplate(context, viewModel.titleState.text.toString(), viewModel.contentState.text.toString())
-                    }
-                    sharedViewModel.requestSync() // templates sync with the notes
-                    hideTemplateSheet()
+                    if (templateFile(context, viewModel.titleState.text.toString()).exists()) showReplaceTemplateDialog = true
+                    else saveAsTemplate()
                 },
                 onFileSelected = { content ->
                     val temple = TemplateProcessor(
@@ -637,6 +644,14 @@ fun NoteScreen(
                     hideTemplateSheet { viewModel.contentState.edit { add(temple) } }
                 })
         }
+    }
+
+    if (showReplaceTemplateDialog) {
+        WarningDialog(
+            message = stringResource(R.string.replace_template_warning, fileNameFor(viewModel.titleState.text.toString())),
+            onDismissRequest = { showReplaceTemplateDialog = false },
+            onConfirm = { saveAsTemplate() }
+        )
     }
 
     if (showTableDialog) {

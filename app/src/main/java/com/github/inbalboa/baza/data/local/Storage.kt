@@ -27,9 +27,11 @@ private const val RESERVED = """\\/:*?"<>|#\p{Cntrl}"""
 fun fileNameFor(title: String) = title.replace(Regex("[$RESERVED]"), " ").trim()
     .take(80).trim('.', ' ').ifEmpty { "Untitled" }
 
+fun templateFile(context: Context, name: String) = File(templatesDir(context), fileNameFor(name) + ".md")
+
 /** Saves [content] as the template `<name>.md`, replacing one with the same name. */
 fun saveTemplate(context: Context, name: String, content: String) =
-    File(templatesDir(context).apply { mkdirs() }, fileNameFor(name) + ".md").writeText(content)
+    templateFile(context, name).apply { parentFile?.mkdirs() }.writeText(content)
 
 /** The file behind `@attachment/x.png`, `../attachments/x.png` or a bare `x.png`, if there is one. */
 fun resolveAttachment(context: Context, src: String): File? =
