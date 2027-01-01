@@ -2,7 +2,7 @@ package com.github.inbalboa.baza.presentation.util
 
 import android.content.Intent
 import android.provider.Settings
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
 import androidx.biometric.AuthenticationRequest
 import androidx.biometric.AuthenticationResult
 import androidx.biometric.AuthenticationResultCallback
@@ -13,7 +13,7 @@ import com.github.inbalboa.baza.R
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 
-class BiometricPromptManager(private val activity: AppCompatActivity) {
+class BiometricPromptManager(private val activity: ComponentActivity) {
     private val resultChannel = Channel<BiometricPromptResult>()
     val promptResult = resultChannel.receiveAsFlow()
 

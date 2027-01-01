@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -132,7 +133,7 @@ fun FullscreenImageDialog(
     val context = LocalContext.current
     val activity = LocalActivity.current
     // Twice the screen's long side, so it stays sharp when zoomed in
-    val maxWidth = context.resources.displayMetrics.run { 2 * maxOf(widthPixels, heightPixels) }
+    val maxWidth = LocalResources.current.displayMetrics.run { 2 * maxOf(widthPixels, heightPixels) }
     val image by produceState<ImageBitmap?>(null, link) {
         val decoded = withContext(Dispatchers.IO) { decodeImage(context.applicationContext, link, maxWidth) }
         if (decoded == null) onDismiss() else value = decoded

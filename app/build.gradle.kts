@@ -127,7 +127,6 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.datastore.preferences)
-    implementation(libs.androidx.appcompat)
 
     testImplementation(libs.junit)
     debugImplementation(libs.androidx.compose.ui.tooling)
