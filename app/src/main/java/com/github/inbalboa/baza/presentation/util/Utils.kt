@@ -38,7 +38,7 @@ fun findAllIndices(text: String, word: String): List<Pair<Int, Int>> {
         var index = text.indexOf(word)
         while (index != -1) {
             add(index to (index + word.length))
-            index = text.indexOf(word, index + 1)
+            index = text.indexOf(word, index + word.length)
         }
     }
 }
