@@ -1,6 +1,5 @@
 package com.github.inbalboa.baza.presentation.component.note
 
-import android.content.ClipData
 import android.net.Uri
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -100,32 +99,17 @@ fun MarkdownTextField(
 
     var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
 
+    // Takes only images; what it leaves, such as text, the field pastes at the cursor
     val receiveContentListener = remember {
         ReceiveContentListener { transferableContent ->
-            when {
-                transferableContent.hasMediaType(MediaType.Text) -> {
-                    transferableContent.consume { item: ClipData.Item ->
-                        val hasText = item.text.isNotEmpty()
-                        if (hasText) {
-                            state.edit { addInNewLine(item.text.toString()) }
-                        }
-                        hasText
-                    }
-                }
-
-                transferableContent.hasMediaType(MediaType.Image) -> {
-                    val receivedImages = mutableListOf<Uri>()
-                    transferableContent.consume { item: ClipData.Item ->
-                        item.uri.let {
-                            receivedImages.add(it)
-                        }
-                        true
-                    }.also {
-                        onImageReceived(receivedImages)
-                    }
-                }
-
-                else -> transferableContent
+            if (!transferableContent.hasMediaType(MediaType.Image)) return@ReceiveContentListener transferableContent
+            val receivedImages = mutableListOf<Uri>()
+            transferableContent.consume { item ->
+                val uri = item.uri ?: return@consume false
+                receivedImages += uri
+                true
+            }.also {
+                if (receivedImages.isNotEmpty()) onImageReceived(receivedImages)
             }
         }
     }
