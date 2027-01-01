@@ -17,5 +17,11 @@ fun String.isTagOrChildOf(tag: String) =
 
 fun NoteEntity.hasTag(tag: String) = tags.any { it.isTagOrChildOf(tag) }
 
+fun String.retagged(from: String, to: String?): String? = when {
+    !isTagOrChildOf(from) -> this
+    to == null -> null
+    else -> normalizeTag(to) + removePrefix(from)
+}
+
 /** `#Work/ Projects ` becomes `Work/ Projects`. */
 fun normalizeTag(input: String) = input.trim().removePrefix("#").trim().trim('/')

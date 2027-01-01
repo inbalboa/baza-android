@@ -9,8 +9,7 @@ import com.github.inbalboa.baza.data.git.GitConfig
 import com.github.inbalboa.baza.data.local.copyToAttachments
 import com.github.inbalboa.baza.data.local.noteFromFile
 import com.github.inbalboa.baza.data.local.entity.NoteEntity
-import com.github.inbalboa.baza.data.local.entity.isTagOrChildOf
-import com.github.inbalboa.baza.data.local.entity.normalizeTag
+import com.github.inbalboa.baza.data.local.entity.retagged
 import com.github.inbalboa.baza.domain.repository.AppDataStoreRepository
 import com.github.inbalboa.baza.domain.repository.NoteRepository
 import com.github.inbalboa.baza.domain.usecase.NoteFilter
@@ -201,15 +200,9 @@ class SharedViewModel @Inject constructor(
         }
     }
 
-    /** Renames or removes a tag, together with its children (`a` → `b` turns `a/x` into `b/x`), in every note. */
+    /** Renames or removes a tag, together with its children, in every note. */
     fun onTagEvent(event: TagEvent) = viewModelScope.launch {
-        noteRepository.retag { tag ->
-            when {
-                !tag.isTagOrChildOf(event.tag) -> tag
-                event is TagEvent.Rename -> normalizeTag(event.newName) + tag.removePrefix(event.tag)
-                else -> null
-            }
-        }
+        noteRepository.retag { it.retagged(event.tag, (event as? TagEvent.Rename)?.newName) }
     }
 
     private fun getNotes(

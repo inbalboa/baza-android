@@ -3,6 +3,7 @@ package com.github.inbalboa.baza.data
 import com.github.inbalboa.baza.data.git.GitConfig
 import com.github.inbalboa.baza.data.git.GitSync
 import com.github.inbalboa.baza.data.local.entity.NoteEntity
+import com.github.inbalboa.baza.data.local.entity.retagged
 import com.github.inbalboa.baza.data.repository.NoteRepositoryImpl
 import com.github.inbalboa.baza.domain.repository.AppDataStoreRepository
 import kotlinx.coroutines.CoroutineScope
@@ -150,6 +151,22 @@ class NoteRepositoryTest {
         dir.write("notes/lookalike.md", "---\ntags: [ab]\n---\n")
         val found = repository(dir).getNotesByTag("a").first().map { it.id }
         assertEquals(setOf("notes/tag.md", "notes/child.md"), found.toSet())
+    }
+
+    @Test
+    fun renamingATagCarriesItsChildrenInEveryNoteAndSparesLookalikes() = runBlocking {
+        val dir = tmp.newFolder("repo")
+        dir.write("notes/one.md", "---\ntags: [a, a/x, ab]\n---\n")
+        dir.write("notes/two.md", "---\ntags: [a/y]\n---\n")
+        val repository = repository(dir)
+        suspend fun tags() = repository.getAllNotes().first().associate { it.id to it.tags }
+
+        repository.retag { it.retagged(from = "a", to = "#b/") }
+        assertEquals(mapOf("notes/one.md" to listOf("b", "b/x", "ab"), "notes/two.md" to listOf("b/y")), tags())
+        Git.open(dir).use { assertTrue(it.status().call().isClean) } // every note's new tags were committed
+
+        repository.retag { it.retagged(from = "b", to = null) }
+        assertEquals(mapOf("notes/one.md" to listOf("ab"), "notes/two.md" to emptyList<String>()), tags())
     }
 
     @Test
