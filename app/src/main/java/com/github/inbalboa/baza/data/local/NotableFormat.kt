@@ -163,7 +163,7 @@ object NotableFormat {
 
     private val separators = Regex("[\\s,]+")
 
-    private val plainUnsafe = Regex("""^[-?:,\[\]{}#&*!|>'"%@`\s]|[:#]\s|\s$|[:,\[\]{}]|^(true|false|null|~|yes|no|on|off|[-+]?[\d.]+)$""", RegexOption.IGNORE_CASE)
+    private val plainUnsafe = Regex("""^[-?:,\[\]{}#&*!|>'"%@`\s]|\s#|\s$|[:,\[\]{}]|^(true|false|null|~|yes|no|on|off|[-+]?[\d.]+)$""", RegexOption.IGNORE_CASE)
 
     private fun quote(s: String): String =
         if (s.isNotEmpty() && !plainUnsafe.containsMatchIn(s)) s else "'${s.replace("'", "''")}'"

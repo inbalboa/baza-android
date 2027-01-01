@@ -109,5 +109,10 @@ class NotableFormatTest {
         val out = NotableFormat.serialize(NotableFormat.parse("").copy(title = "true", tags = listOf("a, b", "c")))
         assertTrue(out, out.contains("title: 'true'\ntags: ['a, b', c]"))
         assertEquals(listOf("a, b", "c"), NotableFormat.parse(out).tags)
+
+        // After a space, # starts a YAML comment, so other apps would read the title as "Bug"; C# is plain text
+        val hash = NotableFormat.serialize(NotableFormat.parse("").copy(title = "Bug #12", tags = listOf("C#")))
+        assertTrue(hash, hash.contains("title: 'Bug #12'\ntags: [C#]"))
+        assertEquals("Bug #12", NotableFormat.parse(hash).title)
     }
 }
