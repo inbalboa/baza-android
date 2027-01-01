@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import java.io.File
 import java.io.InputStream
+import java.net.URLDecoder
 
 const val ATTACHMENTS_DIR = "attachments"
 const val ATTACHMENT_PREFIX = "@attachment/"
@@ -32,8 +33,13 @@ fun saveTemplate(context: Context, name: String, content: String) =
 
 /** The file behind `@attachment/x.png`, `../attachments/x.png` or a bare `x.png`, if there is one. */
 fun resolveAttachment(context: Context, src: String): File? =
-    src.substringAfterLast('/').takeIf { it.isNotEmpty() }
+    // Decoded first, so an escaped `/` stays inside the folder
+    decodeLink(src).substringAfterLast('/').takeIf { it.isNotEmpty() }
         ?.let { File(attachmentsDir(context), it) }?.takeIf { it.isFile }
+
+private val percentEscapes = Regex("(?:%[0-9A-Fa-f]{2})+")
+
+fun decodeLink(link: String) = percentEscapes.replace(link) { URLDecoder.decode(it.value, Charsets.UTF_8) }
 
 /** `<name>_<time>.<ext>`, with `_` for what would break the link in a note (a space, a parenthesis, `%`) and for what [fileNameFor] keeps out. */
 fun attachmentFileName(name: String, time: Long): String {

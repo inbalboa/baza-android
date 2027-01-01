@@ -7,6 +7,7 @@ import com.github.inbalboa.baza.data.git.gitMessage
 import com.github.inbalboa.baza.data.git.mergeText
 import com.github.inbalboa.baza.data.local.ATTACHMENTS_DIR
 import com.github.inbalboa.baza.data.local.NotableFormat
+import com.github.inbalboa.baza.data.local.decodeLink
 import com.github.inbalboa.baza.data.local.fileNameFor
 import com.github.inbalboa.baza.data.local.NoteFile
 import com.github.inbalboa.baza.data.local.TEMPLATES_DIR
@@ -135,7 +136,7 @@ class NoteRepositoryImpl(
     override suspend fun removeUnusedAttachments(): List<String> = withTree {
         // Templates own attachments too
         val templates = File(root, TEMPLATES_DIR).listFiles().orEmpty().filter { it.isFile }.map { it.readText() }
-        val text = (notes.value.map { it.content } + templates).joinToString("\n")
+        val text = (notes.value.map { it.content } + templates).joinToString("\n").let { it + "\n" + decodeLink(it) }
         val unused = File(root, ATTACHMENTS_DIR).listFiles().orEmpty().filter { it.isFile && !text.contains(it.name) }
         val failed = unused.filterNot { it.delete() }
         commit("Remove unused attachments", unused.map(::relativePath))

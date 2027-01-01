@@ -141,9 +141,10 @@ class NoteRepositoryTest {
         val dir = tmp.newFolder("repo")
         dir.write("notes/live.md", "![](@attachment/live.png)")
         dir.write("templates/meeting.md", "![](@attachment/template.png)")
-        listOf("live.png", "template.png", "orphan.png").forEach { dir.write("attachments/$it", "png") }
+        dir.write("notes/escaped.md", "![](@attachment/%D0%A4%D0%BE%D1%82%D0%BE%20%D1%87%D0%B5%D0%BA%D0%B0.png)")
+        listOf("live.png", "template.png", "Фото чека.png", "orphan.png").forEach { dir.write("attachments/$it", "png") }
         assertEquals(emptyList<String>(), repository(dir).removeUnusedAttachments())
-        assertEquals(setOf("live.png", "template.png"), File(dir, "attachments").list()!!.toSet())
+        assertEquals(setOf("live.png", "template.png", "Фото чека.png"), File(dir, "attachments").list()!!.toSet())
     }
 
     @Test
