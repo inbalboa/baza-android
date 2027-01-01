@@ -35,6 +35,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -51,6 +53,7 @@ class NoteRepositoryImpl(
 
     private val git = GitSync(root)
     private val notesDir = File(root, "notes")
+    private val tempFile = File(root.parentFile, "${root.name}.tmp")
 
     // Guards the working tree: file writes, commits and merges never overlap.
     private val lock = Mutex()
@@ -240,19 +243,21 @@ class NoteRepositoryImpl(
             tags = note.tags.map(::normalizeTag).filter { it.isNotEmpty() }.distinct(),
             created = existing.created ?: note.created
         )
-        file.parentFile?.mkdirs()
-        file.writeText(
-            NotableFormat.serialize(
-                existing.copy(
-                    title = saved.title,
-                    tags = saved.tags,
-                    favorited = saved.favorited,
-                    created = saved.created,
-                    modified = saved.timestamp,
-                    body = saved.content
-                )
+        val text = NotableFormat.serialize(
+            existing.copy(
+                title = saved.title,
+                tags = saved.tags,
+                favorited = saved.favorited,
+                created = saved.created,
+                modified = saved.timestamp,
+                body = saved.content
             )
         )
+        file.parentFile?.mkdirs()
+        // Written aside, then renamed over the note: a full disk or a kill midway leaves the old file, not a cut one the
+        // next sync would push. Outside the tree, so a leftover is never committed.
+        FileOutputStream(tempFile).use { it.write(text.toByteArray()); it.fd.sync() }
+        if (!tempFile.renameTo(file)) throw IOException("Cannot replace $file")
         return saved
     }
 

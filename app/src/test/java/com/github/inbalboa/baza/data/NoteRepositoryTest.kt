@@ -101,6 +101,7 @@ class NoteRepositoryTest {
                     "modified: '2021-01-01T00:00:00.000Z'\n---\n\nnew",
             file.readText()
         )
+        assertFalse(File(dir.parentFile, "repo.tmp").exists()) // renamed over the note, not left behind
         repository.deleteNotes(listOf(note))
         assertFalse(file.exists())
         Git.open(dir).use { assertTrue(it.status().call().isClean) } // every step was committed
