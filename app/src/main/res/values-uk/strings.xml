@@ -121,6 +121,7 @@
     <string name="line_count">Рядки</string>
     <string name="paragraph_count">Абзаци</string>
     <string name="outline">Структура</string>
+    <string name="heading">Заголовок %1$d</string>
     <string name="auto_save">Автозбереження</string>
     <string name="ask_save_note">Зберегти нотатку?</string>
     <string name="title_align">Вирівнювання назви</string>

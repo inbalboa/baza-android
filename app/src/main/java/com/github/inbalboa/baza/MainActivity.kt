@@ -93,9 +93,12 @@ class MainActivity : ComponentActivity() {
                     getString(R.string.preview), KeyEvent.KEYCODE_P, KeyEvent.META_CTRL_ON
                 ), KeyboardShortcutInfo(
                     getString(R.string.find), KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON
-                ),
-
-
+                ), KeyboardShortcutInfo(
+                    getString(R.string.outline), KeyEvent.KEYCODE_TAB, KeyEvent.META_CTRL_ON
+                )
+            ) + (1..6).map {
+                KeyboardShortcutInfo(getString(R.string.heading, it), KeyEvent.KEYCODE_0 + it, KeyEvent.META_CTRL_ON)
+            } + listOf(
                 KeyboardShortcutInfo(
                     getString(R.string.list),
                     KeyEvent.KEYCODE_L,
@@ -131,6 +134,14 @@ class MainActivity : ComponentActivity() {
                 ), KeyboardShortcutInfo(
                     getString(R.string.templates),
                     KeyEvent.KEYCODE_P,
+                    KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON
+                ), KeyboardShortcutInfo(
+                    getString(R.string.audio),
+                    KeyEvent.KEYCODE_A,
+                    KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON
+                ), KeyboardShortcutInfo(
+                    getString(R.string.video),
+                    KeyEvent.KEYCODE_V,
                     KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON
                 )
             )
