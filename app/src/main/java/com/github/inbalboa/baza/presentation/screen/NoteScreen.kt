@@ -159,8 +159,11 @@ fun NoteScreen(
     fun saveUnlessAsking() {
         if (!shouldShowSnackbar()) viewModel.onNoteEvent(NoteEvent.SaveOrUpdate)
     }
-    // Also on stop: the system may kill the app in the background, before the screen is ever left
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { saveUnlessAsking() }
+    // On the activity's stop even without auto-save: the system may kill the app in the background, and the edits with it
+    val activity = LocalActivity.current as MainActivity
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP, lifecycleOwner = activity) {
+        if (!activity.isChangingConfigurations) viewModel.onNoteEvent(NoteEvent.SaveOrUpdate)
+    }
 
     DisposableEffect(Unit) {
         onDispose { saveUnlessAsking() }
@@ -267,7 +270,8 @@ fun NoteScreen(
         derivedStateOf { shouldShowSnackbar() }
     }
     BackHandler(hasUnsavedChanges) {
-        if (shouldShowSnackbar()) askToSave()
+        // A save on stop settles the changes without a recomposition, so this handler may still be on
+        if (shouldShowSnackbar()) askToSave() else navigateUp()
     }
 
     val titleAlign = when (appSettings.titleAlignment) {
