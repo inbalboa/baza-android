@@ -7,13 +7,6 @@ import com.github.inbalboa.baza.data.repository.NoteRepositoryImpl
 import com.github.inbalboa.baza.data.repository.settingsStore
 import com.github.inbalboa.baza.domain.repository.AppDataStoreRepository
 import com.github.inbalboa.baza.domain.repository.NoteRepository
-import com.github.inbalboa.baza.domain.usecase.AddNote
-import com.github.inbalboa.baza.domain.usecase.DeleteNote
-import com.github.inbalboa.baza.domain.usecase.GetNoteById
-import com.github.inbalboa.baza.domain.usecase.GetNotes
-import com.github.inbalboa.baza.domain.usecase.SearchNotes
-import com.github.inbalboa.baza.domain.usecase.UpdateNote
-import com.github.inbalboa.baza.domain.usecase.UseCases
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -54,15 +47,4 @@ object AppModule {
             scope = scope
         )
     }
-
-    @Provides
-    @Singleton
-    fun provideNoteUseCases(noteRepository: NoteRepository): UseCases = UseCases(
-        getNotes = GetNotes(noteRepository),
-        getNoteById = GetNoteById(noteRepository),
-        deleteNote = DeleteNote(noteRepository),
-        addNote = AddNote(noteRepository),
-        searchNotes = SearchNotes(noteRepository),
-        updateNote = UpdateNote(noteRepository)
-    )
 }

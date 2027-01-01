@@ -10,7 +10,7 @@ import androidx.navigation.toRoute
 import com.github.inbalboa.baza.data.local.entity.NoteEntity
 import com.github.inbalboa.baza.data.local.noteFromFile
 import com.github.inbalboa.baza.domain.repository.AppDataStoreRepository
-import com.github.inbalboa.baza.domain.usecase.UseCases
+import com.github.inbalboa.baza.domain.repository.NoteRepository
 import com.github.inbalboa.baza.presentation.component.note.HeaderNode
 import com.github.inbalboa.baza.presentation.event.NoteEvent
 import com.github.inbalboa.baza.presentation.event.UiEvent
@@ -54,7 +54,7 @@ private const val KEY = "key"
 class NoteViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val appDataStoreRepository: AppDataStoreRepository,
-    private val useCases: UseCases,
+    private val noteRepository: NoteRepository,
     // Saves and deletes run here: leaving the screen clears this ViewModel, and viewModelScope with it
     private val appScope: CoroutineScope
 ) : ViewModel() {
@@ -128,7 +128,7 @@ class NoteViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             _oNote = when {
-                !isNewNote -> useCases.getNoteById(route.id)
+                !isNewNote -> noteRepository.getNoteById(route.id)
                 isRestored -> addedNote()
                 else -> null
             } ?: newNote()
@@ -157,7 +157,7 @@ class NoteViewModel @Inject constructor(
                 appScope.launch(Dispatchers.Main.immediate) {
                     val note = editedNote()
                     uiEventFlow.emit(UiEvent.NavigateBack)
-                    useCases.deleteNote(listOf(note))
+                    noteRepository.deleteNotes(listOf(note))
                 }
             }
 
@@ -169,11 +169,11 @@ class NoteViewModel @Inject constructor(
                         val note = editedNote()
                         if (note.id != null) {
                             if (isEdited()) {
-                                useCases.updateNote(note, _oNote)
+                                noteRepository.updateNote(note, _oNote)
                                 _oNote = note
                             }
                         } else if (note.title.isNotBlank() || note.content.isNotBlank()) {
-                            val newId = useCases.addNote(note)
+                            val newId = noteRepository.insertNote(note)
                             _oNote = note.copy(id = newId)
                             noteStateFlow.update { it.copy(id = newId) }
                             appDataStoreRepository.putString(Constants.Preferences.ADDED_NOTE, "$key $newId")
@@ -199,7 +199,7 @@ class NoteViewModel @Inject constructor(
     /** The note this screen added before the system killed the app, as SaveOrUpdate recorded it in DataStore. */
     private suspend fun addedNote() =
         appDataStoreRepository.valuesFlow { string(Constants.Preferences.ADDED_NOTE) }.first()
-            .takeIf { it.startsWith("$key ") }?.let { useCases.getNoteById(it.substringAfter(' ')) }
+            .takeIf { it.startsWith("$key ") }?.let { noteRepository.getNoteById(it.substringAfter(' ')) }
 
     /** The note as the editor holds it now. */
     fun editedNote() = NoteEntity(

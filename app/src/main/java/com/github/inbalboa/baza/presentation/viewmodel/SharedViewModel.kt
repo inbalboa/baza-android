@@ -15,7 +15,7 @@ import com.github.inbalboa.baza.domain.repository.NoteRepository
 import com.github.inbalboa.baza.domain.usecase.NoteFilter
 import com.github.inbalboa.baza.domain.usecase.NoteOrder
 import com.github.inbalboa.baza.domain.usecase.OrderType
-import com.github.inbalboa.baza.domain.usecase.UseCases
+import com.github.inbalboa.baza.domain.usecase.getNotes
 import com.github.inbalboa.baza.presentation.component.note.add
 import com.github.inbalboa.baza.presentation.event.DatabaseEvent
 import com.github.inbalboa.baza.presentation.event.ListEvent
@@ -52,8 +52,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SharedViewModel @Inject constructor(
     private val noteRepository: NoteRepository,
-    private val appDataStoreRepository: AppDataStoreRepository,
-    private val useCases: UseCases
+    private val appDataStoreRepository: AppDataStoreRepository
 ) : ViewModel() {
 
     val authenticated = MutableStateFlow(false)
@@ -67,7 +66,7 @@ class SharedViewModel @Inject constructor(
         field = MutableStateFlow(DataState())
 
     // Every tag in use, with the number of notes carrying it (children like `a/b` count for `a`)
-    val tagsFlow = useCases.getNotes().map { notes ->
+    val tagsFlow = noteRepository.getNotes().map { notes ->
         val counts = HashMap<String, Int>()
         notes.forEach { note ->
             // Once per note, even with both `a` and `a/b` on it
@@ -169,7 +168,7 @@ class SharedViewModel @Inject constructor(
             }
 
             is ListEvent.DeleteNotes -> {
-                viewModelScope.launch { useCases.deleteNote(event.noteEntities.toList()) }
+                viewModelScope.launch { noteRepository.deleteNotes(event.noteEntities.toList()) }
             }
 
             is ListEvent.ChangeViewMode -> {
@@ -212,7 +211,7 @@ class SharedViewModel @Inject constructor(
         listFilter = filter
         queryNotesJob?.cancel()
         queryNotesJob = viewModelScope.launch {
-            useCases.getNotes(noteOrder, filter)
+            noteRepository.getNotes(noteOrder, filter)
                 .distinctUntilChanged()
                 .collect { notes ->
                     mainScreenDataStateFlow.update {
@@ -228,7 +227,7 @@ class SharedViewModel @Inject constructor(
 
     private fun searchNotes(keyWord: String) {
         queryNotesJob?.cancel()
-        queryNotesJob = useCases.searchNotes(keyWord).flowOn(Dispatchers.Default).onEach { notes ->
+        queryNotesJob = noteRepository.getNotesByKeyWord(keyWord).flowOn(Dispatchers.Default).onEach { notes ->
             mainScreenDataStateFlow.update {
                 it.copy(
                     notes = notes,
